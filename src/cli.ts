@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+
+import { Command } from "commander";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { runInit } from "./commands/init.js";
+import { runLink } from "./commands/link.js";
+import { runUnlink } from "./commands/unlink.js";
+import { runStatus } from "./commands/status.js";
+import { runUi } from "./commands/ui.js";
+import { OperationalError, UserError } from "./core/errors.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+async function pkgVersion(): Promise<string> {
+  const packageJsonPath = path.join(__dirname, "..", "package.json");
+  try {
+    const raw = await readFile(packageJsonPath, "utf8");
+    const json = JSON.parse(raw) as { version?: string };
+    return json.version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
+function withHandler(fn: (...args: any[]) => Promise<void>): (...args: any[]) => Promise<void> {
+  return async (...args: any[]) => {
+    try {
+      await fn(...args);
+    } catch (error) {
+      if (error instanceof UserError || error instanceof OperationalError) {
+        console.error(error.message);
+        process.exit(error.exitCode);
+      }
+
+      console.error((error as Error).message);
+      process.exit(2);
+    }
+  };
+}
+
+async function main(): Promise<void> {
+  const program = new Command();
+  program
+    .name("dot")
+    .description("Manage linked dotfiles backed by your own git repository")
+    .version(await pkgVersion(), "-v, --version", "show version");
+
+  program.command("version").action(
+    withHandler(async () => {
+      console.log(await pkgVersion());
+    }),
+  );
+
+  program
+    .command("init")
+    .requiredOption("--remote <git-url>", "git remote URL")
+    .option("--storage <path>", "custom storage root")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runInit));
+
+  program
+    .command("link")
+    .argument("<paths...>", "paths to link")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runLink));
+
+  program
+    .command("unlink")
+    .argument("<paths...>", "paths to unlink")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runUnlink));
+
+  program
+    .command("status")
+    .option("--config <path>", "custom config path")
+    .option("--json", "print json status")
+    .option("--web", "open web control panel")
+    .action(withHandler(runStatus));
+
+  program
+    .command("ui")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runUi));
+
+  await program.parseAsync(process.argv);
+}
+
+await main();

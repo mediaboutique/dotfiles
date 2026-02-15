@@ -1,0 +1,38 @@
+{
+  "name": "dot",
+  "version": "0.1.0",
+  "description": "Dotfile linker CLI with local backup repo",
+  "type": "module",
+  "bin": {
+    "dot": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "postbuild": "mkdir -p dist/web && cp src/web/ui.html src/web/ui.js dist/web/",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "env-paths": "^3.0.0",
+    "express": "^4.19.2",
+    "fs-extra": "^11.2.0",
+    "open": "^10.1.0",
+    "simple-git": "^3.27.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

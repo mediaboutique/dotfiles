@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dot control panel</title>
+    <style>
+      :root {
+        --bg: #f2eee5;
+        --ink: #14213d;
+        --accent: #f77f00;
+        --soft: #c5d5ea;
+        --warn: #9d0208;
+        --ok: #2a9d8f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: radial-gradient(circle at top right, #fefae0, var(--bg));
+        min-height: 100vh;
+      }
+
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2rem 1rem 3rem;
+      }
+
+      h1 {
+        font-size: clamp(1.8rem, 3vw, 2.8rem);
+        letter-spacing: 0.02em;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0.75rem;
+        margin: 1.2rem 0 2rem;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--soft);
+        border-radius: 10px;
+        padding: 0.9rem;
+      }
+
+      .card strong {
+        font-size: 1.4rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 0.7rem;
+        border-bottom: 1px solid #edf2f7;
+        font-size: 0.92rem;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f8fbff;
+      }
+
+      .state-ok {
+        color: var(--ok);
+      }
+
+      .state-conflict,
+      .state-broken-link,
+      .state-missing-stored {
+        color: var(--warn);
+      }
+
+      code {
+        font-family: "SF Mono", "Menlo", monospace;
+        font-size: 0.82rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>dot control panel</h1>
+      <section class="cards" id="summary"></section>
+      <section>
+        <table>
+          <thead>
+            <tr>
+              <th>Original</th>
+              <th>Stored</th>
+              <th>Type</th>
+              <th>State</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="entries"></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="/ui.js"></script>
+  </body>
+</html>
