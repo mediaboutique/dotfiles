@@ -32,7 +32,7 @@ export async function runStatus(options: StatusOptions): Promise<void> {
   }
 
   if (options.web) {
-    const server = await startStatusServer(report);
+    const server = await startStatusServer(config);
     await open(server.url);
     console.log(`Control panel: ${server.url}`);
     process.on("SIGINT", async () => {

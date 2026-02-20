@@ -2,10 +2,14 @@ function card(label, value) {
   return `<article class="card"><div>${label}</div><strong>${value}</strong></article>`;
 }
 
+function displayPath(path, type) {
+  return type === "dir" ? path + "/" : path;
+}
+
 function row(entry) {
   return `<tr>
-    <td><code>${entry.original}</code></td>
-    <td><code>${entry.stored}</code></td>
+    <td><code>${displayPath(entry.original, entry.type)}</code></td>
+    <td><code>${displayPath(entry.stored, entry.type)}</code></td>
     <td>${entry.type}</td>
     <td class="state-${entry.state}">${entry.state}</td>
     <td>${entry.details ?? ""}</td>
@@ -24,6 +28,12 @@ async function load() {
     card("Missing stored", report.summary.missingStored),
     card("Conflicts", report.summary.conflict),
   ].join("");
+
+  const meta = document.getElementById("meta");
+  meta.innerHTML = `
+    <span>Storage: <code>${report.config.repoPath}/</code></span>
+    <span>Remote: <code>${report.config.remote}</code></span>
+  `;
 
   const entries = document.getElementById("entries");
   entries.innerHTML = report.entries.map(row).join("");
