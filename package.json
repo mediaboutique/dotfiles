@@ -1,10 +1,10 @@
 {
-  "name": "dot",
+  "name": "dotfiles",
   "version": "0.1.0",
   "description": "Dotfile linker CLI with local backup repo",
   "type": "module",
   "bin": {
-    "dot": "dist/cli.js"
+    "dotfiles": "dist/cli.js"
   },
   "files": [
     "dist"

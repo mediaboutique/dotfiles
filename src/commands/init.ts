@@ -44,7 +44,7 @@ export async function runInit(options: InitOptions): Promise<void> {
 
   await saveConfig(cfg, configPath);
 
-  console.log(`Initialized dot.`);
+  console.log(`Initialized dotfiles.`);
   console.log(`Config: ${configPath}`);
   console.log(`Storage: ${storageRoot}`);
   console.log(`Repo: ${repoPath}`);

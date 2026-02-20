@@ -1,4 +1,4 @@
-# dot
+# dotfiles
 
 CLI tool to manage files and directories via symlinks, backed by your own Git repository.
 
@@ -20,13 +20,13 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 ### Global install via npm
 
 ```bash
-npm install -g dot
+npm install -g dotfiles
 ```
 
 ### One-off run via npx
 
 ```bash
-npx dot --help
+npx dotfiles --help
 ```
 
 For local development in this repository:
@@ -47,19 +47,19 @@ npx . --help
 Provide your own Git remote during setup:
 
 ```bash
-dot init --remote git@github.com:username/dotfiles-backup.git
+dotfiles init --remote git@github.com:username/dotfiles-backup.git
 ```
 
 Optional paths:
 
 ```bash
-dot init --remote <git-url> --storage <path> --config <path>
+dotfiles init --remote <git-url> --storage <path> --config <path>
 ```
 
 Defaults:
 
-- Config: platform-specific via `env-paths` (for example Linux `~/.config/dot/config.json`)
-- Storage: platform-specific via `env-paths` (for example Linux `~/.local/share/dot`)
+- Config: platform-specific via `env-paths` (for example Linux `~/.config/dotfiles/config.json`)
+- Storage: platform-specific via `env-paths` (for example Linux `~/.local/share/dotfiles`)
 - Repository: `<storage>/repo`
 
 ## Usage
@@ -67,7 +67,7 @@ Defaults:
 ### Link files or directories
 
 ```bash
-dot link ~/.zshrc ~/.gitconfig
+dotfiles link ~/.zshrc ~/.gitconfig
 ```
 
 Per path this will:
@@ -79,7 +79,7 @@ Per path this will:
 ### Unlink files or directories
 
 ```bash
-dot unlink ~/.zshrc
+dotfiles unlink ~/.zshrc
 ```
 
 Per path this will:
@@ -92,28 +92,28 @@ Per path this will:
 ### View status
 
 ```bash
-dot status
-dot status --json
+dotfiles status
+dotfiles status --json
 ```
 
 ### Open control panel
 
 ```bash
-dot ui
+dotfiles ui
 # or
-dot status --web
+dotfiles status --web
 ```
 
 The server starts on port `4321` by default, with fallback to the next available port.
 
 ## Commands
 
-- `dot init --remote <git-url> [--storage <path>] [--config <path>]`
-- `dot link <paths...> [--config <path>]`
-- `dot unlink <paths...> [--config <path>]`
-- `dot status [--json] [--web] [--config <path>]`
-- `dot ui [--config <path>]`
-- `dot version`
+- `dotfiles init --remote <git-url> [--storage <path>] [--config <path>]`
+- `dotfiles link <paths...> [--config <path>]`
+- `dotfiles unlink <paths...> [--config <path>]`
+- `dotfiles status [--json] [--web] [--config <path>]`
+- `dotfiles ui [--config <path>]`
+- `dotfiles version`
 
 ## Exit codes
 

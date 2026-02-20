@@ -23,7 +23,7 @@ export async function loadConfig(configPath?: string): Promise<{ config: DotConf
 
   if (!(await fs.pathExists(resolvedConfigPath))) {
     throw new UserError(
-      `Config not found at ${resolvedConfigPath}. Run \"dot init --remote <git-url>\" first.`,
+      `Config not found at ${resolvedConfigPath}. Run \"dotfiles init --remote <git-url>\" first.`,
     );
   }
 

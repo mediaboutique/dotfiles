@@ -2,7 +2,7 @@ import envPaths from "env-paths";
 import path from "node:path";
 import os from "node:os";
 
-export function defaultPaths(toolName = "dot"): { configPath: string; storageRoot: string } {
+export function defaultPaths(toolName = "dotfiles"): { configPath: string; storageRoot: string } {
   const paths = envPaths(toolName, { suffix: "" });
 
   return {

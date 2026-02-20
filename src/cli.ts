@@ -44,7 +44,7 @@ function withHandler(fn: (...args: any[]) => Promise<void>): (...args: any[]) =>
 async function main(): Promise<void> {
   const program = new Command();
   program
-    .name("dot")
+    .name("dotfiles")
     .description("Manage linked dotfiles backed by your own git repository")
     .version(await pkgVersion(), "-v, --version", "show version");
 
