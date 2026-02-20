@@ -1,6 +1,6 @@
 {
   "name": "@mediaboutique/dotfiles",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Dotfile linker CLI with local backup repo",
   "keywords": [
     "dotfiles"
