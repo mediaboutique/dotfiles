@@ -11,6 +11,7 @@ import { runStatus } from "./commands/status.js";
 import { runUi } from "./commands/ui.js";
 import { runDoctor } from "./commands/doctor.js";
 import { runReset } from "./commands/reset.js";
+import { runPush } from "./commands/push.js";
 import { OperationalError, UserError } from "./core/errors.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,6 +99,13 @@ async function main(): Promise<void> {
     .option("--config <path>", "custom config path")
     .option("--yes", "confirm destructive reset without prompt")
     .action(withHandler(runReset));
+
+  program
+    .command("push")
+    .description("commit and push pending changes in the dotfiles repository")
+    .option("--config <path>", "custom config path")
+    .option("--message <msg>", "commit message")
+    .action(withHandler(runPush));
 
   await program.parseAsync(process.argv);
 }

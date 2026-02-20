@@ -8,6 +8,7 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `link`: move files/directories into storage and place a symlink at the original path.
 - `unlink`: restore files/directories to their original path and remove the symlink.
 - `status`: show current state (including Git status).
+- `push`: commit and push pending changes to the remote repository.
 - `doctor`: verify setup health (config, paths, Git remote).
 - `reset`: restore all tracked files and remove dotfiles storage and config entirely.
 - `ui` or `status --web`: start a local, read-only control panel in the browser.
@@ -107,6 +108,15 @@ dotfiles status
 dotfiles status --json
 ```
 
+### Push changes to remote
+
+```bash
+dotfiles push
+dotfiles push --message "add work config"
+```
+
+Stages all changes in the repository, commits, and pushes to the configured remote. If the repository is already clean, it exits without doing anything.
+
 ### Check setup health
 
 ```bash
@@ -160,6 +170,7 @@ The server starts on port `4321` by default, with fallback to the next available
 - `dotfiles link <paths...> [--config <path>]`
 - `dotfiles unlink <paths...> [--config <path>]`
 - `dotfiles status [--json] [--web] [--config <path>]`
+- `dotfiles push [--message <msg>] [--config <path>]`
 - `dotfiles doctor [--config <path>]`
 - `dotfiles reset [--yes] [--config <path>]`
 - `dotfiles ui [--config <path>]`
