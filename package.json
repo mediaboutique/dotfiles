@@ -1,10 +1,27 @@
 {
-  "name": "dotfiles",
+  "name": "@mediaboutique/dotfiles",
   "version": "0.1.0",
   "description": "Dotfile linker CLI with local backup repo",
+  "keywords": [
+    "dotfiles"
+  ],
+  "homepage": "https://github.com/mediaboutique/dotfiles#readme",
+  "bugs": {
+    "url": "https://github.com/mediaboutique/dotfiles/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mediaboutique/dotfiles.git"
+  },
+  "license": "MIT",
+  "author": "Arne Hendriksen",
   "type": "module",
+  "main": "index.js",
   "bin": {
     "dotfiles": "dist/cli.js"
+  },
+  "directories": {
+    "test": "test"
   },
   "files": [
     "dist"
@@ -15,9 +32,6 @@
     "dev": "tsx src/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
-  },
-  "engines": {
-    "node": ">=20"
   },
   "dependencies": {
     "commander": "^12.1.0",
@@ -34,5 +48,11 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "@mediaboutique:registry": "https://npm.pkg.github.com"
   }
 }
