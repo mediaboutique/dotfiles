@@ -48,4 +48,9 @@ export async function runInit(options: InitOptions): Promise<void> {
   console.log(`Config: ${configPath}`);
   console.log(`Storage: ${storageRoot}`);
   console.log(`Repo: ${repoPath}`);
+
+  if (options.config) {
+    console.log(`\nTo avoid passing --config on every command, add to your shell config:`);
+    console.log(`  export DOTFILES_CONFIG=${configPath}`);
+  }
 }

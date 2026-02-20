@@ -8,6 +8,8 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `link`: move files/directories into storage and place a symlink at the original path.
 - `unlink`: restore files/directories to their original path and remove the symlink.
 - `status`: show current state (including Git status).
+- `doctor`: verify setup health (config, paths, Git remote).
+- `reset`: restore all tracked files and remove dotfiles storage and config entirely.
 - `ui` or `status --web`: start a local, read-only control panel in the browser.
 
 ## Requirements
@@ -62,6 +64,15 @@ Defaults:
 - Storage: platform-specific via `env-paths` (for example Linux `~/.local/share/dotfiles`)
 - Repository: `<storage>/repo`
 
+When using a custom `--config` path, `init` prints an export hint so you do not have to pass `--config` on every subsequent command:
+
+```
+To avoid passing --config on every command, add to your shell config:
+  export DOTFILES_CONFIG=/path/to/config.json
+```
+
+All commands respect the `DOTFILES_CONFIG` environment variable as a fallback between `--config` and the default path.
+
 ## Usage
 
 ### Link files or directories
@@ -96,6 +107,43 @@ dotfiles status
 dotfiles status --json
 ```
 
+### Check setup health
+
+```bash
+dotfiles doctor
+```
+
+Verifies:
+
+- Config source (flag, `$DOTFILES_CONFIG`, or default)
+- Config file exists and is valid
+- Storage root directory exists
+- Repo directory exists
+- Repo is a valid Git repository
+- Git remote matches the configured value
+
+For symlink health, use `dotfiles status`.
+
+### Remove dotfiles entirely
+
+```bash
+dotfiles reset
+```
+
+Without `--yes`, prints a preview of what would happen and exits. To proceed:
+
+```bash
+dotfiles reset --yes
+```
+
+This will:
+
+1. Restore all tracked files to their original paths.
+2. Remove the storage root (including the Git repository).
+3. Remove the config file.
+
+If any file cannot be restored, the operation aborts before removing storage or config.
+
 ### Open control panel
 
 ```bash
@@ -112,6 +160,8 @@ The server starts on port `4321` by default, with fallback to the next available
 - `dotfiles link <paths...> [--config <path>]`
 - `dotfiles unlink <paths...> [--config <path>]`
 - `dotfiles status [--json] [--web] [--config <path>]`
+- `dotfiles doctor [--config <path>]`
+- `dotfiles reset [--yes] [--config <path>]`
 - `dotfiles ui [--config <path>]`
 - `dotfiles version`
 

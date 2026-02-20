@@ -9,6 +9,8 @@ import { runLink } from "./commands/link.js";
 import { runUnlink } from "./commands/unlink.js";
 import { runStatus } from "./commands/status.js";
 import { runUi } from "./commands/ui.js";
+import { runDoctor } from "./commands/doctor.js";
+import { runReset } from "./commands/reset.js";
 import { OperationalError, UserError } from "./core/errors.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -84,6 +86,18 @@ async function main(): Promise<void> {
     .command("ui")
     .option("--config <path>", "custom config path")
     .action(withHandler(runUi));
+
+  program
+    .command("doctor")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runDoctor));
+
+  program
+    .command("reset")
+    .description("restore all tracked files and remove dotfiles storage and config")
+    .option("--config <path>", "custom config path")
+    .option("--yes", "confirm destructive reset without prompt")
+    .action(withHandler(runReset));
 
   await program.parseAsync(process.argv);
 }

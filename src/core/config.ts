@@ -8,6 +8,9 @@ export function resolveConfigPath(inputPath?: string): string {
   if (inputPath) {
     return resolveUserPath(inputPath);
   }
+  if (process.env.DOTFILES_CONFIG) {
+    return resolveUserPath(process.env.DOTFILES_CONFIG);
+  }
   return defaultPaths().configPath;
 }
 
