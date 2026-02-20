@@ -1,4 +1,4 @@
-# dotfiles
+# Dotfiles management, but user-friendly.
 
 CLI tool to manage files and directories via symlinks, backed by your own Git repository.
 
