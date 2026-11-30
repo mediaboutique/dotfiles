@@ -2,6 +2,7 @@ import fs from "fs-extra";
 import path from "node:path";
 import { readEntries } from "./links.js";
 import { getGitStatus } from "./git.js";
+import { resolveUserPath } from "./paths.js";
 import type { DotConfig, EntryStatus, StatusReport } from "./types.js";
 
 export async function buildStatus(config: DotConfig): Promise<StatusReport> {
@@ -9,7 +10,7 @@ export async function buildStatus(config: DotConfig): Promise<StatusReport> {
   const entryStatuses: EntryStatus[] = [];
 
   for (const entry of entries) {
-    const original = path.resolve(entry.original);
+    const original = resolveUserPath(entry.original);
     const storedAbs = path.join(config.repoPath, entry.stored);
 
     if (!(await fs.pathExists(original))) {

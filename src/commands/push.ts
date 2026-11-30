@@ -1,6 +1,7 @@
 import { simpleGit } from "simple-git";
 import { loadConfig } from "../core/config.js";
 import { OperationalError } from "../core/errors.js";
+import { readEntries, writeEntries } from "../core/links.js";
 
 interface PushOptions {
   config?: string;
@@ -10,6 +11,9 @@ interface PushOptions {
 export async function runPush(options: PushOptions): Promise<void> {
   const { config } = await loadConfig(options.config);
   const git = simpleGit(config.repoPath);
+
+  // Rewrites legacy absolute paths to `~/...` before they leave this machine.
+  await writeEntries(config.repoPath, await readEntries(config.repoPath));
 
   const status = await git.status();
 

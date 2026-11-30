@@ -7,6 +7,7 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `init`: configure a remote Git repository and create local storage/config.
 - `link`: move files/directories into storage and place a symlink at the original path.
 - `unlink`: restore files/directories to their original path and remove the symlink.
+- `apply`: create the symlinks for all tracked paths, for example on a new machine.
 - `status`: show current state (including Git status).
 - `push`: commit and push pending changes to the remote repository.
 - `doctor`: verify setup health (config, paths, Git remote).
@@ -84,9 +85,11 @@ dotfiles link ~/.zshrc ~/.gitconfig
 
 Per path this will:
 
-1. Move the item to `<repo>/<absolute-path-without-leading-slash>`.
+1. Move the item into the repository: `<repo>/home/<path>` for paths inside your home directory, `<repo>/root/<absolute-path>` for anything else.
 2. Create a symlink at the original location to that new location.
-3. Register the item in `.dotlinks.json` inside the repository.
+3. Register the item in `.dotlinks.json` inside the repository, with the original path as `~/...` when it is inside your home directory.
+
+Because `.dotlinks.json` stores home paths as `~/...`, the same repository works on machines with a different home directory (for example `/Users/arne` on macOS and `/home/arne` on Linux). Entries created by older versions hold absolute paths; they keep working as-is and are rewritten to `~/...` on the next `link`, `unlink` or `push`. Their files stay at their existing location in the repository.
 
 ### Unlink files or directories
 
@@ -100,6 +103,22 @@ Per path this will:
 2. Verify the symlink target is inside the storage repository.
 3. Move the item back to the original location.
 4. Remove the entry from `.dotlinks.json`.
+
+### Set up a new machine
+
+```bash
+dotfiles init --remote git@github.com:username/dotfiles-backup.git
+dotfiles apply
+```
+
+`apply` creates a symlink for every entry in `.dotlinks.json`. Per entry it reports:
+
+- `linked`: the symlink was created (missing parent directories included).
+- `already-linked`: the symlink already points to the stored item.
+- `conflict`: something else already exists at the original path; it is left untouched.
+- `missing-stored`: the stored item is not in the repository.
+
+It never overwrites. If any entry is a conflict or missing, it exits with code `1` after processing the others. Move the conflicting file aside and run `apply` again.
 
 ### View status
 
@@ -115,7 +134,7 @@ dotfiles push
 dotfiles push --message "add work config"
 ```
 
-Stages all changes in the repository, commits, and pushes to the configured remote. If the repository is already clean, it exits without doing anything.
+Rewrites legacy absolute paths in `.dotlinks.json` to `~/...`, then stages all changes in the repository, commits, and pushes to the configured remote. If the repository is already clean, it exits without doing anything.
 
 ### Check setup health
 
@@ -169,6 +188,7 @@ The server starts on port `4321` by default, with fallback to the next available
 - `dotfiles init --remote <git-url> [--storage <path>] [--config <path>]`
 - `dotfiles link <paths...> [--config <path>]`
 - `dotfiles unlink <paths...> [--config <path>]`
+- `dotfiles apply [--config <path>]`
 - `dotfiles status [--json] [--web] [--config <path>]`
 - `dotfiles push [--message <msg>] [--config <path>]`
 - `dotfiles doctor [--config <path>]`
@@ -187,6 +207,7 @@ The server starts on port `4321` by default, with fallback to the next available
 This version is strict:
 
 - If the storage destination already exists during `link`, the operation fails.
+- If a path already exists during `apply` and is not the expected symlink, that entry is reported as a conflict and skipped.
 - If a path does not match unlink expectations (not a symlink, target outside repo, missing target), the operation fails.
 
 No automatic overwrite or backup rename is performed.

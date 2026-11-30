@@ -49,6 +49,10 @@ export async function runInit(options: InitOptions): Promise<void> {
   console.log(`Storage: ${storageRoot}`);
   console.log(`Repo: ${repoPath}`);
 
+  if (entries.length > 0) {
+    console.log(`\nThe repository tracks ${entries.length} path(s). Run \`dotfiles apply\` to create their symlinks.`);
+  }
+
   if (options.config) {
     console.log(`\nTo avoid passing --config on every command, add to your shell config:`);
     console.log(`  export DOTFILES_CONFIG=${configPath}`);

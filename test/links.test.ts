@@ -2,13 +2,15 @@ import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { linkPaths, readEntries, unlinkPaths } from "../src/core/links.js";
-import { mirroredRelativeFromAbsolute } from "../src/core/paths.js";
+import { applyEntries, linkPaths, metadataPath, readEntries, unlinkPaths } from "../src/core/links.js";
+import { storedRelativeFor, toPortablePath } from "../src/core/paths.js";
 import type { DotConfig } from "../src/core/types.js";
 
 const tempRoots: string[] = [];
+const originalHome = process.env.HOME;
 
 afterEach(async () => {
+  process.env.HOME = originalHome;
   while (tempRoots.length) {
     const target = tempRoots.pop();
     if (target) {
@@ -28,6 +30,7 @@ async function setup(): Promise<{ root: string; config: DotConfig; originalFile:
   await fs.ensureDir(repoPath);
   await fs.ensureDir(sourcePath);
   await fs.writeFile(originalFile, "export TEST=1\n", "utf8");
+  process.env.HOME = sourcePath;
 
   return {
     root,
@@ -41,8 +44,17 @@ async function setup(): Promise<{ root: string; config: DotConfig; originalFile:
 }
 
 describe("paths", () => {
-  it("mirrors absolute paths without leading slash", () => {
-    expect(mirroredRelativeFromAbsolute("/Users/test/.zshrc")).toBe("Users/test/.zshrc");
+  it("stores paths inside home as portable ~/ paths under home/", () => {
+    process.env.HOME = "/Users/test";
+    expect(toPortablePath("/Users/test/.zshrc")).toBe("~/.zshrc");
+    expect(storedRelativeFor("/Users/test/.zshrc")).toBe("home/.zshrc");
+  });
+
+  it("keeps paths outside home absolute and stores them under root/", () => {
+    process.env.HOME = "/Users/test";
+    expect(toPortablePath("/etc/hosts")).toBe("/etc/hosts");
+    expect(toPortablePath("/Users/testing/.zshrc")).toBe("/Users/testing/.zshrc");
+    expect(storedRelativeFor("/etc/hosts")).toBe("root/etc/hosts");
   });
 });
 
@@ -76,7 +88,7 @@ describe("link/unlink", () => {
   it("fails when stored destination already exists", async () => {
     const { config, originalFile } = await setup();
 
-    const storedRel = mirroredRelativeFromAbsolute(originalFile);
+    const storedRel = storedRelativeFor(originalFile);
     const storedAbs = path.join(config.repoPath, storedRel);
     await fs.ensureDir(path.dirname(storedAbs));
     await fs.writeFile(storedAbs, "existing\n", "utf8");
@@ -103,5 +115,77 @@ describe("link/unlink", () => {
 
     expect((await fs.lstat(originalFile)).isSymbolicLink()).toBe(false);
     expect(await readEntries(config.repoPath)).toHaveLength(0);
+  });
+});
+
+describe("portable metadata", () => {
+  it("records originals inside home as ~/ paths", async () => {
+    const { config, originalFile } = await setup();
+
+    await linkPaths(config, [originalFile]);
+
+    const raw = await fs.readJson(metadataPath(config.repoPath));
+    expect(raw[0]).toMatchObject({ original: "~/.zshrc", stored: "home/.zshrc" });
+  });
+
+  it("reads legacy absolute originals as ~/ paths and keeps their stored location", async () => {
+    const { config, originalFile } = await setup();
+    await fs.writeJson(metadataPath(config.repoPath), [
+      { original: originalFile, stored: "legacy/.zshrc", type: "file", linkedAt: "2026-01-01T00:00:00.000Z" },
+    ]);
+
+    const [entry] = await readEntries(config.repoPath);
+    expect(entry).toMatchObject({ original: "~/.zshrc", stored: "legacy/.zshrc" });
+  });
+});
+
+describe("apply", () => {
+  it("recreates symlinks under a different home directory", async () => {
+    const { root, config, originalFile } = await setup();
+    const [entry] = await linkPaths(config, [originalFile]);
+
+    const newHome = path.join(root, "new-home");
+    await fs.ensureDir(newHome);
+    process.env.HOME = newHome;
+
+    const results = await applyEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["linked"]);
+    const newOriginal = path.join(newHome, ".zshrc");
+    expect(await fs.readlink(newOriginal)).toBe(path.join(config.repoPath, entry.stored));
+    expect(await fs.readFile(newOriginal, "utf8")).toBe("export TEST=1\n");
+  });
+
+  it("leaves correct symlinks alone", async () => {
+    const { config, originalFile } = await setup();
+    await linkPaths(config, [originalFile]);
+
+    const results = await applyEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["already-linked"]);
+  });
+
+  it("reports a conflict instead of overwriting an existing file", async () => {
+    const { config, originalFile } = await setup();
+    await linkPaths(config, [originalFile]);
+    await fs.remove(originalFile);
+    await fs.writeFile(originalFile, "local\n", "utf8");
+
+    const results = await applyEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["conflict"]);
+    expect(await fs.readFile(originalFile, "utf8")).toBe("local\n");
+  });
+
+  it("reports entries whose stored path is missing", async () => {
+    const { config, originalFile } = await setup();
+    const [entry] = await linkPaths(config, [originalFile]);
+    await fs.remove(originalFile);
+    await fs.remove(path.join(config.repoPath, entry.stored));
+
+    const results = await applyEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["missing-stored"]);
+    expect(await fs.pathExists(originalFile)).toBe(false);
   });
 });

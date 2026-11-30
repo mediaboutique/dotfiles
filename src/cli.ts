@@ -4,6 +4,7 @@ import { Command } from "commander";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runApply } from "./commands/apply.js";
 import { runInit } from "./commands/init.js";
 import { runLink } from "./commands/link.js";
 import { runUnlink } from "./commands/unlink.js";
@@ -75,6 +76,12 @@ async function main(): Promise<void> {
     .argument("<paths...>", "paths to unlink")
     .option("--config <path>", "custom config path")
     .action(withHandler(runUnlink));
+
+  program
+    .command("apply")
+    .description("create symlinks for all tracked paths, e.g. on a new machine")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runApply));
 
   program
     .command("status")

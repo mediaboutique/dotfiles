@@ -1,8 +1,8 @@
 import fs from "fs-extra";
 import path from "node:path";
-import { mirroredRelativeFromAbsolute, resolveUserPath } from "./paths.js";
+import { resolveUserPath, storedRelativeFor, toPortablePath } from "./paths.js";
 import { UserError } from "./errors.js";
-import type { DotConfig, LinkEntry, LinkType } from "./types.js";
+import type { ApplyResult, DotConfig, LinkEntry, LinkType } from "./types.js";
 
 const METADATA_FILE = ".dotlinks.json";
 
@@ -21,7 +21,9 @@ export async function readEntries(repoPath: string): Promise<LinkEntry[]> {
     throw new UserError(`Invalid metadata file at ${filePath}.`);
   }
 
-  return raw as LinkEntry[];
+  // Entries written before portable paths hold absolute originals; rewrite the
+  // ones inside this machine's home directory so the next write persists `~/...`.
+  return (raw as LinkEntry[]).map((entry) => ({ ...entry, original: toPortablePath(resolveUserPath(entry.original)) }));
 }
 
 export async function writeEntries(repoPath: string, entries: LinkEntry[]): Promise<void> {
@@ -38,8 +40,8 @@ export async function detectPathType(target: string): Promise<LinkType> {
 }
 
 export function findEntryByOriginal(entries: LinkEntry[], original: string): LinkEntry | undefined {
-  const resolved = path.resolve(original);
-  return entries.find((entry) => path.resolve(entry.original) === resolved);
+  const resolved = resolveUserPath(original);
+  return entries.find((entry) => resolveUserPath(entry.original) === resolved);
 }
 
 export async function linkOne(config: DotConfig, originalInput: string): Promise<LinkEntry> {
@@ -50,7 +52,7 @@ export async function linkOne(config: DotConfig, originalInput: string): Promise
   }
 
   const type = await detectPathType(original);
-  const storedRel = mirroredRelativeFromAbsolute(original);
+  const storedRel = storedRelativeFor(original);
   const storedAbs = path.join(config.repoPath, storedRel);
 
   if (await fs.pathExists(storedAbs)) {
@@ -68,7 +70,7 @@ export async function linkOne(config: DotConfig, originalInput: string): Promise
   }
 
   return {
-    original,
+    original: toPortablePath(original),
     stored: storedRel,
     type,
     linkedAt: new Date().toISOString(),
@@ -147,7 +149,7 @@ export async function unlinkPaths(config: DotConfig, inputs: string[]): Promise<
     }
 
     await unlinkOne(config, original);
-    const index = entries.findIndex((entry) => path.resolve(entry.original) === original);
+    const index = entries.indexOf(existing);
     if (index >= 0) {
       removed.push(entries[index]);
       entries.splice(index, 1);
@@ -156,4 +158,41 @@ export async function unlinkPaths(config: DotConfig, inputs: string[]): Promise<
   }
 
   return removed;
+}
+
+/**
+ * Creates the symlink for every tracked entry, e.g. after `init` on a new machine.
+ * Never overwrites: an existing path that is not already the right symlink is a conflict.
+ */
+export async function applyEntries(config: DotConfig): Promise<ApplyResult[]> {
+  const entries = await readEntries(config.repoPath);
+  const results: ApplyResult[] = [];
+
+  for (const entry of entries) {
+    const original = resolveUserPath(entry.original);
+    const storedAbs = path.resolve(config.repoPath, entry.stored);
+
+    if (!(await fs.pathExists(storedAbs))) {
+      results.push({ entry, outcome: "missing-stored", details: `Stored path does not exist: ${storedAbs}` });
+      continue;
+    }
+
+    const existing = await fs.lstat(original).catch(() => undefined);
+    if (existing) {
+      const pointsToStored =
+        existing.isSymbolicLink() && path.resolve(path.dirname(original), await fs.readlink(original)) === storedAbs;
+      results.push(
+        pointsToStored
+          ? { entry, outcome: "already-linked" }
+          : { entry, outcome: "conflict", details: `Path already exists: ${original}` },
+      );
+      continue;
+    }
+
+    await fs.ensureDir(path.dirname(original));
+    await fs.symlink(storedAbs, original);
+    results.push({ entry, outcome: "linked" });
+  }
+
+  return results;
 }

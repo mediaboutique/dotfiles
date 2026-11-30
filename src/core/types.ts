@@ -13,7 +13,15 @@ export interface LinkEntry {
   linkedAt: string;
 }
 
-export type EntryState = "ok" | "broken-link" | "missing-stored" | "conflict";
+export type ApplyOutcome = "linked" | "already-linked" | "conflict" | "missing-stored";
+
+export interface ApplyResult {
+  entry: LinkEntry;
+  outcome: ApplyOutcome;
+  details?: string;
+}
+
+export type EntryState ="ok" | "broken-link" | "missing-stored" | "conflict";
 
 export interface EntryStatus extends LinkEntry {
   state: EntryState;
