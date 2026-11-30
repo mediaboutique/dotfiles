@@ -83,4 +83,25 @@ describe("link/unlink", () => {
 
     await expect(linkPaths(config, [originalFile])).rejects.toThrow(/Stored destination already exists/);
   });
+
+  it("registers paths linked before a later path fails", async () => {
+    const { root, config, originalFile } = await setup();
+    const missing = path.join(root, "source", ".missing");
+
+    await expect(linkPaths(config, [originalFile, missing])).rejects.toThrow(/Cannot link missing path/);
+
+    expect((await fs.lstat(originalFile)).isSymbolicLink()).toBe(true);
+    expect(await readEntries(config.repoPath)).toHaveLength(1);
+  });
+
+  it("deregisters paths unlinked before a later path fails", async () => {
+    const { root, config, originalFile } = await setup();
+    await linkPaths(config, [originalFile]);
+    const untracked = path.join(root, "source", ".untracked");
+
+    await expect(unlinkPaths(config, [originalFile, untracked])).rejects.toThrow(/Path is not tracked/);
+
+    expect((await fs.lstat(originalFile)).isSymbolicLink()).toBe(false);
+    expect(await readEntries(config.repoPath)).toHaveLength(0);
+  });
 });

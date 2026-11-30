@@ -128,9 +128,10 @@ export async function linkPaths(config: DotConfig, inputs: string[]): Promise<Li
     const entry = await linkOne(config, original);
     entries.push(entry);
     added.push(entry);
+    // Persist per path so a later failure cannot orphan links already made on disk.
+    await writeEntries(config.repoPath, entries);
   }
 
-  await writeEntries(config.repoPath, entries);
   return added;
 }
 
@@ -151,8 +152,8 @@ export async function unlinkPaths(config: DotConfig, inputs: string[]): Promise<
       removed.push(entries[index]);
       entries.splice(index, 1);
     }
+    await writeEntries(config.repoPath, entries);
   }
 
-  await writeEntries(config.repoPath, entries);
   return removed;
 }
