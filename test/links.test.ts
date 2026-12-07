@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyEntries, linkPaths, metadataPath, readEntries, unlinkPaths } from "../src/core/links.js";
 import { storedRelativeFor, toPortablePath } from "../src/core/paths.js";
+import { buildStatus } from "../src/core/status.js";
 import type { DotConfig } from "../src/core/types.js";
 
 const tempRoots: string[] = [];
@@ -94,6 +95,49 @@ describe("link/unlink", () => {
     await fs.writeFile(storedAbs, "existing\n", "utf8");
 
     await expect(linkPaths(config, [originalFile])).rejects.toThrow(/Stored destination already exists/);
+  });
+
+  it("restores a tracked path with spaces when its symlink is missing", async () => {
+    const { config, root } = await setup();
+    const original = path.join(root, "source", "Application Support", "mcp.json");
+    await fs.outputFile(original, "{}\n");
+    const [entry] = await linkPaths(config, [original]);
+    await fs.unlink(original);
+    await fs.rmdir(path.dirname(original));
+
+    expect((await buildStatus(config)).entries[0].state).toBe("broken-link");
+    await unlinkPaths(config, [entry.original]);
+
+    expect((await fs.lstat(original)).isFile()).toBe(true);
+    expect(await fs.readFile(original, "utf8")).toBe("{}\n");
+    expect(await readEntries(config.repoPath)).toEqual([]);
+    expect(await fs.pathExists(path.join(config.repoPath, entry.stored))).toBe(false);
+  });
+
+  it("leaves a symlink to a different stored item in place", async () => {
+    const { config, originalFile } = await setup();
+    const [entry] = await linkPaths(config, [originalFile]);
+    const other = path.join(config.repoPath, "other");
+    await fs.writeFile(other, "different\n");
+    await fs.unlink(originalFile);
+    await fs.symlink(other, originalFile);
+
+    await expect(unlinkPaths(config, [originalFile])).rejects.toThrow(/does not point to the tracked item/);
+    expect(await fs.readlink(originalFile)).toBe(other);
+    expect(await fs.pathExists(path.join(config.repoPath, entry.stored))).toBe(true);
+    expect(await readEntries(config.repoPath)).toEqual([entry]);
+  });
+
+  it("reports a missing stored item and preserves the dangling symlink", async () => {
+    const { config, originalFile } = await setup();
+    const [entry] = await linkPaths(config, [originalFile]);
+    const stored = path.join(config.repoPath, entry.stored);
+    await fs.unlink(stored);
+
+    expect((await buildStatus(config)).entries[0].state).toBe("missing-stored");
+    await expect(unlinkPaths(config, [originalFile])).rejects.toThrow(/Stored path does not exist/);
+    expect(await fs.readlink(originalFile)).toBe(stored);
+    expect(await readEntries(config.repoPath)).toEqual([entry]);
   });
 
   it("registers paths linked before a later path fails", async () => {

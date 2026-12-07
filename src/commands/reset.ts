@@ -40,7 +40,7 @@ export async function runReset(options: ResetOptions): Promise<void> {
   const failed: Array<{ original: string; error: string }> = [];
   for (const entry of entries) {
     try {
-      await unlinkOne(config, entry.original);
+      await unlinkOne(config, entry);
       console.log(`Restored: ${entry.original}`);
     } catch (error) {
       failed.push({ original: entry.original, error: (error as Error).message });

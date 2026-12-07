@@ -11,24 +11,23 @@ export async function buildStatus(config: DotConfig): Promise<StatusReport> {
 
   for (const entry of entries) {
     const original = resolveUserPath(entry.original);
-    const storedAbs = path.join(config.repoPath, entry.stored);
+    const storedAbs = path.resolve(config.repoPath, entry.stored);
 
-    if (!(await fs.pathExists(original))) {
-      entryStatuses.push({ ...entry, state: "broken-link", details: "Original symlink path is missing." });
-      continue;
-    }
+    const existing = await fs.lstat(original).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+    if (existing) {
+      if (!existing.isSymbolicLink()) {
+        entryStatuses.push({ ...entry, state: "conflict", details: "Original path is no longer a symlink." });
+        continue;
+      }
 
-    const lstat = await fs.lstat(original);
-    if (!lstat.isSymbolicLink()) {
-      entryStatuses.push({ ...entry, state: "conflict", details: "Original path is no longer a symlink." });
-      continue;
-    }
-
-    const linkTarget = await fs.readlink(original);
-    const resolvedTarget = path.resolve(path.dirname(original), linkTarget);
-    if (path.resolve(resolvedTarget) !== path.resolve(storedAbs)) {
-      entryStatuses.push({ ...entry, state: "conflict", details: `Symlink points elsewhere: ${resolvedTarget}` });
-      continue;
+      const linkTarget = await fs.readlink(original);
+      const resolvedTarget = path.resolve(path.dirname(original), linkTarget);
+      if (resolvedTarget !== storedAbs) {
+        entryStatuses.push({ ...entry, state: "conflict", details: `Symlink points elsewhere: ${resolvedTarget}` });
+        continue;
+      }
     }
 
     if (!(await fs.pathExists(storedAbs))) {
@@ -36,7 +35,9 @@ export async function buildStatus(config: DotConfig): Promise<StatusReport> {
       continue;
     }
 
-    entryStatuses.push({ ...entry, state: "ok" });
+    entryStatuses.push(existing
+      ? { ...entry, state: "ok" }
+      : { ...entry, state: "broken-link", details: "Original symlink path is missing." });
   }
 
   const summary = {

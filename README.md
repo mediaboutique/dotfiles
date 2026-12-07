@@ -12,7 +12,7 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `push`: commit and push pending changes to the remote repository.
 - `doctor`: verify setup health (config, paths, Git remote).
 - `reset`: restore all tracked files and remove dotfiles storage and config entirely.
-- `ui` or `status --web`: start a local, read-only control panel in the browser.
+- `ui` or `status --web`: start a local control panel to inspect and unlink tracked paths.
 
 ## Requirements
 
@@ -99,9 +99,9 @@ dotfiles unlink ~/.zshrc
 
 Per path this will:
 
-1. Verify the original location is a symlink.
-2. Verify the symlink target is inside the storage repository.
-3. Move the item back to the original location.
+1. If the original path exists, verify it is a symlink to the tracked item.
+2. Verify the stored item exists inside the storage repository.
+3. Move the item back to the original location, even if the symlink is missing.
 4. Remove the entry from `.dotlinks.json`.
 
 ### Set up a new machine
@@ -182,6 +182,7 @@ dotfiles status --web
 ```
 
 The server starts on port `4321` by default, with fallback to the next available port.
+Use the **Unlink** button in a tracked item's row to restore the item and stop tracking it.
 
 ## Commands
 
@@ -208,7 +209,7 @@ This version is strict:
 
 - If the storage destination already exists during `link`, the operation fails.
 - If a path already exists during `apply` and is not the expected symlink, that entry is reported as a conflict and skipped.
-- If a path does not match unlink expectations (not a symlink, target outside repo, missing target), the operation fails.
+- Unlink fails if the original path is occupied by anything other than the expected symlink, or if the stored item is missing.
 
 No automatic overwrite or backup rename is performed.
 

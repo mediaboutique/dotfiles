@@ -77,44 +77,36 @@ export async function linkOne(config: DotConfig, originalInput: string): Promise
   };
 }
 
-export async function unlinkOne(config: DotConfig, originalInput: string): Promise<LinkEntry> {
-  const original = resolveUserPath(originalInput);
-
-  if (!(await fs.pathExists(original))) {
-    throw new UserError(`Cannot unlink missing path: ${original}`);
+export async function unlinkOne(config: DotConfig, entry: LinkEntry): Promise<void> {
+  const original = resolveUserPath(entry.original);
+  const stored = path.resolve(config.repoPath, entry.stored);
+  if (!stored.startsWith(path.resolve(config.repoPath) + path.sep)) {
+    throw new UserError(`Stored path is outside repo: ${stored}`);
   }
 
-  const lstat = await fs.lstat(original);
-  if (!lstat.isSymbolicLink()) {
-    throw new UserError(`Path is not a symlink: ${original}`);
+  const existing = await fs.lstat(original).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (existing) {
+    if (!existing.isSymbolicLink()) {
+      throw new UserError(`Path is not a symlink: ${original}`);
+    }
+    const target = await fs.readlink(original);
+    if (path.resolve(path.dirname(original), target) !== stored) {
+      throw new UserError(`Symlink does not point to the tracked item: ${original}`);
+    }
   }
 
-  const pointedPath = await fs.readlink(original);
-  const resolvedTarget = path.resolve(path.dirname(original), pointedPath);
-  const normalizedRepo = path.resolve(config.repoPath) + path.sep;
-  const normalizedTarget = path.resolve(resolvedTarget);
-  if (!normalizedTarget.startsWith(normalizedRepo)) {
-    throw new UserError(`Symlink target is outside repo: ${original} -> ${normalizedTarget}`);
+  if (!(await fs.pathExists(stored))) {
+    throw new UserError(`Stored path does not exist: ${stored}`);
   }
 
-  if (!(await fs.pathExists(normalizedTarget))) {
-    throw new UserError(`Stored path does not exist: ${normalizedTarget}`);
+  if (existing) {
+    await fs.unlink(original);
+  } else {
+    await fs.ensureDir(path.dirname(original));
   }
-
-  await fs.remove(original);
-
-  if (await fs.pathExists(original)) {
-    throw new UserError(`Original path unexpectedly exists after removing symlink: ${original}`);
-  }
-
-  await fs.move(normalizedTarget, original, { overwrite: false });
-
-  return {
-    original,
-    stored: path.relative(config.repoPath, normalizedTarget),
-    type: (await detectPathType(original)) as LinkType,
-    linkedAt: new Date().toISOString(),
-  };
+  await fs.move(stored, original, { overwrite: false });
 }
 
 export async function linkPaths(config: DotConfig, inputs: string[]): Promise<LinkEntry[]> {
@@ -148,7 +140,7 @@ export async function unlinkPaths(config: DotConfig, inputs: string[]): Promise<
       throw new UserError(`Path is not tracked: ${original}`);
     }
 
-    await unlinkOne(config, original);
+    await unlinkOne(config, existing);
     const index = entries.indexOf(existing);
     if (index >= 0) {
       removed.push(entries[index]);
