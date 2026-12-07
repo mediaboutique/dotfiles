@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runApply } from "./commands/apply.js";
 import { runInit } from "./commands/init.js";
+import { runMigrate } from "./commands/migrate.js";
 import { runLink } from "./commands/link.js";
 import { runUnlink } from "./commands/unlink.js";
 import { runStatus } from "./commands/status.js";
@@ -82,6 +83,12 @@ async function main(): Promise<void> {
     .description("create symlinks for all tracked paths, e.g. on a new machine")
     .option("--config <path>", "custom config path")
     .action(withHandler(runApply));
+
+  program
+    .command("migrate")
+    .description("move items stored by older versions to home/ or root/ and repoint their symlinks")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runMigrate));
 
   program
     .command("status")

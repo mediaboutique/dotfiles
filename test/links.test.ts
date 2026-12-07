@@ -2,7 +2,7 @@ import fs from "fs-extra";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyEntries, linkPaths, metadataPath, readEntries, unlinkPaths } from "../src/core/links.js";
+import { applyEntries, linkPaths, metadataPath, migrateEntries, readEntries, unlinkPaths } from "../src/core/links.js";
 import { storedRelativeFor, toPortablePath } from "../src/core/paths.js";
 import { buildStatus } from "../src/core/status.js";
 import type { DotConfig } from "../src/core/types.js";
@@ -231,5 +231,64 @@ describe("apply", () => {
 
     expect(results.map((r) => r.outcome)).toEqual(["missing-stored"]);
     expect(await fs.pathExists(originalFile)).toBe(false);
+  });
+});
+
+describe("migrate", () => {
+  async function setupLegacy(): Promise<{ config: DotConfig; originalFile: string; legacyStored: string }> {
+    const { config, originalFile } = await setup();
+    const legacyRel = path.resolve(originalFile).replace(/^\/+/, "");
+    const legacyStored = path.join(config.repoPath, legacyRel);
+    await fs.ensureDir(path.dirname(legacyStored));
+    await fs.move(originalFile, legacyStored);
+    await fs.symlink(legacyStored, originalFile);
+    await fs.writeFile(path.join(config.repoPath, legacyRel.split(path.sep)[0], ".DS_Store"), "", "utf8");
+    await fs.writeJson(metadataPath(config.repoPath), [
+      { original: originalFile, stored: legacyRel, type: "file", linkedAt: "2026-01-01T00:00:00.000Z" },
+    ]);
+    return { config, originalFile, legacyStored };
+  }
+
+  it("moves a legacy stored item under home/ and repoints its symlink", async () => {
+    const { config, originalFile, legacyStored } = await setupLegacy();
+
+    const results = await migrateEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["migrated"]);
+    const newStored = path.join(config.repoPath, "home/.zshrc");
+    expect(await fs.readlink(originalFile)).toBe(newStored);
+    expect(await fs.readFile(originalFile, "utf8")).toBe("export TEST=1\n");
+    expect(await fs.readJson(metadataPath(config.repoPath))).toMatchObject([{ original: "~/.zshrc", stored: "home/.zshrc" }]);
+    expect(await fs.readdir(config.repoPath)).toEqual([".dotlinks.json", "home"]);
+    expect(await fs.pathExists(legacyStored)).toBe(false);
+  });
+
+  it("skips entries already in the current layout", async () => {
+    const { config, originalFile } = await setup();
+    await linkPaths(config, [originalFile]);
+
+    expect(await migrateEntries(config)).toEqual([]);
+  });
+
+  it("reports a conflict when the new location is taken and changes nothing", async () => {
+    const { config, originalFile, legacyStored } = await setupLegacy();
+    await fs.outputFile(path.join(config.repoPath, "home/.zshrc"), "other\n", "utf8");
+
+    const results = await migrateEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["conflict"]);
+    expect(await fs.readlink(originalFile)).toBe(legacyStored);
+    expect(await fs.readFile(legacyStored, "utf8")).toBe("export TEST=1\n");
+  });
+
+  it("reports a conflict when the original path is not the tracked symlink", async () => {
+    const { config, originalFile, legacyStored } = await setupLegacy();
+    await fs.remove(originalFile);
+    await fs.writeFile(originalFile, "local\n", "utf8");
+
+    const results = await migrateEntries(config);
+
+    expect(results.map((r) => r.outcome)).toEqual(["conflict"]);
+    expect(await fs.pathExists(legacyStored)).toBe(true);
   });
 });

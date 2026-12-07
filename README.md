@@ -8,6 +8,7 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `link`: move files/directories into storage and place a symlink at the original path.
 - `unlink`: restore files/directories to their original path and remove the symlink.
 - `apply`: create the symlinks for all tracked paths, for example on a new machine.
+- `migrate`: move items stored by older versions to the current `home/` or `root/` layout.
 - `status`: show current state (including Git status).
 - `push`: commit and push pending changes to the remote repository.
 - `doctor`: verify setup health (config, paths, Git remote).
@@ -89,7 +90,7 @@ Per path this will:
 2. Create a symlink at the original location to that new location.
 3. Register the item in `.dotlinks.json` inside the repository, with the original path as `~/...` when it is inside your home directory.
 
-Because `.dotlinks.json` stores home paths as `~/...`, the same repository works on machines with a different home directory (for example `/Users/arne` on macOS and `/home/arne` on Linux). Entries created by older versions hold absolute paths; they keep working as-is and are rewritten to `~/...` on the next `link`, `unlink` or `push`. Their files stay at their existing location in the repository.
+Because `.dotlinks.json` stores home paths as `~/...`, the same repository works on machines with a different home directory (for example `/Users/arne` on macOS and `/home/arne` on Linux). Entries created by older versions hold absolute paths; they keep working as-is and are rewritten to `~/...` on the next `link`, `unlink` or `push`. Their files stay at their old location in the repository (for example `Users/arne/.zshrc`) until you run `dotfiles migrate`.
 
 ### Unlink files or directories
 
@@ -119,6 +120,20 @@ dotfiles apply
 - `missing-stored`: the stored item is not in the repository.
 
 It never overwrites. If any entry is a conflict or missing, it exits with code `1` after processing the others. Move the conflicting file aside and run `apply` again.
+
+### Migrate items stored by older versions
+
+```bash
+dotfiles migrate
+```
+
+Older versions stored items under their absolute path, for example `<repo>/Users/arne/.zshrc`. `migrate` moves each such item to the current location (`<repo>/home/.zshrc`, or `<repo>/root/...` outside your home directory), repoints its symlink and updates `.dotlinks.json`. Directories it leaves empty are removed. Entries already in the current layout are skipped. Per entry it reports:
+
+- `migrated`: the item was moved and its symlink repointed.
+- `conflict`: the new location is already taken, or the original path is something other than the symlink to the stored item; the entry is left untouched.
+- `missing-stored`: the stored item is not in the repository.
+
+It never overwrites. If any entry fails, it exits with code `1` after processing the others. Run `dotfiles push` afterwards to commit the moves.
 
 ### View status
 
@@ -191,6 +206,7 @@ The toggle in the header switches the color scheme between System, Light and Dar
 - `dotfiles link <paths...> [--config <path>]`
 - `dotfiles unlink <paths...> [--config <path>]`
 - `dotfiles apply [--config <path>]`
+- `dotfiles migrate [--config <path>]`
 - `dotfiles status [--json] [--web] [--config <path>]`
 - `dotfiles push [--message <msg>] [--config <path>]`
 - `dotfiles doctor [--config <path>]`

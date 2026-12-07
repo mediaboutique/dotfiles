@@ -2,7 +2,7 @@ import fs from "fs-extra";
 import path from "node:path";
 import { resolveUserPath, storedRelativeFor, toPortablePath } from "./paths.js";
 import { UserError } from "./errors.js";
-import type { ApplyResult, DotConfig, LinkEntry, LinkType } from "./types.js";
+import type { ApplyResult, DotConfig, LinkEntry, LinkType, MigrateResult } from "./types.js";
 
 const METADATA_FILE = ".dotlinks.json";
 
@@ -187,4 +187,74 @@ export async function applyEntries(config: DotConfig): Promise<ApplyResult[]> {
   }
 
   return results;
+}
+
+/**
+ * Moves items stored by older versions under their absolute path (e.g.
+ * `Users/<name>/.zshrc`) to the current layout (`home/...` or `root/...`) and
+ * repoints their symlinks. Entries already at their current location are skipped
+ * and left out of the results. Never overwrites: an occupied destination, or an
+ * original path that is not the tracked symlink, is reported as a conflict.
+ */
+export async function migrateEntries(config: DotConfig): Promise<MigrateResult[]> {
+  const entries = await readEntries(config.repoPath);
+  const results: MigrateResult[] = [];
+
+  for (const entry of entries) {
+    const original = resolveUserPath(entry.original);
+    const target = storedRelativeFor(original);
+    if (path.normalize(entry.stored) === target) {
+      continue;
+    }
+
+    const oldAbs = path.resolve(config.repoPath, entry.stored);
+    const newAbs = path.join(config.repoPath, target);
+
+    if (!(await fs.pathExists(oldAbs))) {
+      results.push({ entry, outcome: "missing-stored", details: `Stored path does not exist: ${oldAbs}` });
+      continue;
+    }
+    if (await fs.pathExists(newAbs)) {
+      results.push({ entry, outcome: "conflict", details: `Stored destination already exists: ${newAbs}` });
+      continue;
+    }
+
+    const existing = await fs.lstat(original).catch(() => undefined);
+    const linked =
+      existing?.isSymbolicLink() === true && path.resolve(path.dirname(original), await fs.readlink(original)) === oldAbs;
+    if (existing && !linked) {
+      results.push({ entry, outcome: "conflict", details: `Path is not a symlink to the tracked item: ${original}` });
+      continue;
+    }
+
+    await fs.ensureDir(path.dirname(newAbs));
+    await fs.move(oldAbs, newAbs);
+    entry.stored = target;
+    // Persist before repointing, so a failure below leaves a consistent entry that `apply` can relink.
+    await writeEntries(config.repoPath, entries);
+
+    if (linked) {
+      await fs.unlink(original);
+      await fs.symlink(newAbs, original);
+    }
+    await pruneEmptyDirs(config.repoPath, path.dirname(oldAbs));
+    results.push({ entry, outcome: "migrated" });
+  }
+
+  return results;
+}
+
+/** Removes `dir` and its parents up to (not including) `root` while they hold nothing but `.DS_Store`. */
+async function pruneEmptyDirs(root: string, dir: string): Promise<void> {
+  const rootAbs = path.resolve(root);
+  let current = path.resolve(dir);
+
+  while (current.startsWith(rootAbs + path.sep)) {
+    const names = await fs.readdir(current).catch(() => undefined);
+    if (!names || names.some((name) => name !== ".DS_Store")) {
+      return;
+    }
+    await fs.remove(current);
+    current = path.dirname(current);
+  }
 }

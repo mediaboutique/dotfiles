@@ -21,6 +21,14 @@ export interface ApplyResult {
   details?: string;
 }
 
+export type MigrateOutcome = "migrated" | "conflict" | "missing-stored";
+
+export interface MigrateResult {
+  entry: LinkEntry;
+  outcome: MigrateOutcome;
+  details?: string;
+}
+
 export type EntryState ="ok" | "broken-link" | "missing-stored" | "conflict";
 
 export interface EntryStatus extends LinkEntry {
