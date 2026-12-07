@@ -9,6 +9,9 @@ import type { DotConfig } from "../core/types.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const host = "127.0.0.1";
+// The Vite build of ui/ lands in <package>/dist/ui. Resolving it from the package root works for
+// the compiled server (dist/web) and for the TypeScript source run through tsx (src/web) alike.
+const uiDir = path.resolve(__dirname, "../../dist/ui");
 
 async function listenWithFallback(app: express.Express, startPort: number): Promise<import("node:http").Server> {
   let port = startPort;
@@ -38,6 +41,11 @@ export async function startStatusServer(config: DotConfig, startPort = 4321): Pr
   const app = express();
   let origin: string;
   let unlinking = false;
+
+  app.use((_req, res, next) => {
+    res.set("X-Frame-Options", "DENY");
+    next();
+  });
 
   app.get("/api/status", async (_req, res) => {
     try {
@@ -76,14 +84,7 @@ export async function startStatusServer(config: DotConfig, startPort = 4321): Pr
     }
   });
 
-  app.get("/ui.js", (_req, res) => {
-    res.sendFile(path.join(__dirname, "ui.js"));
-  });
-
-  app.get("/", (_req, res) => {
-    res.set("X-Frame-Options", "DENY");
-    res.sendFile(path.join(__dirname, "ui.html"));
-  });
+  app.use(express.static(uiDir));
 
   const server = await listenWithFallback(app, startPort);
   const address = server.address() as import("node:net").AddressInfo;

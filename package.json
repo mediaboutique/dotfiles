@@ -27,11 +27,12 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "postbuild": "mkdir -p dist/web && cp src/web/ui.html src/web/ui.js dist/web/",
+    "build": "tsc -p tsconfig.json && npm run build:ui",
+    "build:ui": "vite build --config ui/vite.config.ts",
     "dev": "tsx src/cli.ts",
+    "dev:ui": "vite --config ui/vite.config.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && vue-tsc -p ui/tsconfig.json"
   },
   "dependencies": {
     "commander": "^12.1.0",
@@ -42,12 +43,21 @@
     "simple-git": "^3.27.0"
   },
   "devDependencies": {
+    "@lucide/vue": "^1.88.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^4.17.21",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.10.2",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vite": "^7.3.8",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.1"
   },
   "engines": {
     "node": ">=20"

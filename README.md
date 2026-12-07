@@ -182,7 +182,7 @@ dotfiles status --web
 ```
 
 The server starts on port `4321` by default, with fallback to the next available port.
-Use the **Unlink** button in a tracked item's row to restore the item and stop tracking it.
+Use the **Unlink** button in a tracked item's row, then confirm, to restore the item and stop tracking it.
 
 ## Commands
 
@@ -226,5 +226,19 @@ Important directories:
 
 - `src/commands`: CLI commands
 - `src/core`: core logic (config, link/unlink, status, git)
-- `src/web`: local control panel
+- `src/web`: local control panel server (status and unlink API, serves the built UI)
+- `ui`: control panel front end
 - `test`: unit tests
+
+### Control panel front end
+
+The control panel in `ui/` is a Vite + Vue 3 app, styled with Tailwind CSS v4 and built on the unstyled [ui-sdk](https://ui-sdk.dev/) components (`@ui-sdk/vue`). ui-sdk is in beta, so `@ui-sdk/vue` and `@ui-sdk/core` are pinned to an exact version: upgrade them together and re-check the dialog and toasts.
+
+`npm run build` compiles it to `dist/ui`, which the server serves. The server resolves that folder from the package root, so `npm run dev -- ui` also serves the last build: run `npm run build:ui` first.
+
+To work on it with hot reload:
+
+1. Start the server: `npm run dev -- ui`. It prints the URL it listens on, `http://127.0.0.1:4321` unless that port was taken.
+2. In a second terminal, start Vite: `npm run dev:ui`, and open the URL Vite prints.
+
+Vite proxies `/api` to `http://127.0.0.1:4321`. If the server fell back to another port, pass it: `DOTFILES_API_URL=http://127.0.0.1:4322 npm run dev:ui`. The proxy rewrites the `Origin` header to the server's own, because `POST /api/unlink` rejects requests from any other origin.
