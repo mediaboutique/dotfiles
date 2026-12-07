@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { RotateCwIcon, TriangleAlertIcon, XIcon } from "@lucide/vue";
 import { Button } from "@ui-sdk/vue/button";
+import { Preferences } from "@ui-sdk/vue/preferences";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast } from "@ui-sdk/vue/toast";
 import { nextTick, onMounted, ref } from "vue";
 import { displayPath, fetchStatus, unlinkPath, type EntryStatus, type StatusReport } from "./api";
 import { secondaryButton } from "./buttons";
+import { colorScheme } from "./color-scheme";
+import ColorSchemeToggle from "./components/ColorSchemeToggle.vue";
 import EntriesTable from "./components/EntriesTable.vue";
 import HealthSummary from "./components/HealthSummary.vue";
 
@@ -39,15 +42,17 @@ onMounted(load);
 </script>
 
 <template>
+  <Preferences :preferences="[colorScheme]" />
+
   <div class="mx-auto grid max-w-5xl gap-10 px-5 py-8 sm:px-8 sm:py-12">
-    <header class="flex flex-col gap-5 border-b border-line pb-8 sm:flex-row sm:items-end sm:justify-between">
-      <h1 class="font-mono text-lg font-semibold tracking-tight">
-        <span class="text-muted">~/.</span>dotfiles
-      </h1>
-      <dl
-        v-if="report"
-        class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs sm:max-w-[60%]"
-      >
+    <header class="grid gap-5 border-b border-line pb-8">
+      <div class="flex items-center justify-between gap-4">
+        <h1 class="font-mono text-lg font-semibold tracking-tight">
+          <span class="text-muted">~/.</span>dotfiles
+        </h1>
+        <ColorSchemeToggle />
+      </div>
+      <dl v-if="report" class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
         <dt class="text-muted">Storage</dt>
         <dd class="truncate font-mono" :title="report.config.repoPath">{{ report.config.repoPath }}/</dd>
         <dt class="text-muted">Remote</dt>

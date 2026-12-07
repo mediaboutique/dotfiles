@@ -183,6 +183,7 @@ dotfiles status --web
 
 The server starts on port `4321` by default, with fallback to the next available port.
 Use the **Unlink** button in a tracked item's row, then confirm, to restore the item and stop tracking it.
+The toggle in the header switches the color scheme between System, Light and Dark; the browser remembers the choice.
 
 ## Commands
 

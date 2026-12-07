@@ -1,34 +1,34 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss" source("..");
 
-/* Semantic colors, switched with the system color scheme. */
+/* The color scheme comes from data-color-scheme on <html> (ui/src/color-scheme.ts): "system", or no
+   attribute yet, lets the browser pick; light-dark() then picks each color for the active scheme. */
 :root {
-  --canvas: oklch(0.982 0.003 95);
-  --surface: oklch(1 0 0);
-  --raised: oklch(0.965 0.004 95);
-  --ink: oklch(0.21 0.012 265);
-  --muted: oklch(0.5 0.012 265);
-  --line: oklch(0.905 0.005 265);
-  --focus: oklch(0.6 0.17 255);
+  color-scheme: light dark;
+}
+
+:root[data-color-scheme="light"] {
+  color-scheme: light;
+}
+
+:root[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  --canvas: light-dark(oklch(0.982 0.003 95), oklch(0.165 0.006 265));
+  --surface: light-dark(oklch(1 0 0), oklch(0.2 0.008 265));
+  --raised: light-dark(oklch(0.965 0.004 95), oklch(0.24 0.009 265));
+  --ink: light-dark(oklch(0.21 0.012 265), oklch(0.95 0.004 265));
+  --muted: light-dark(oklch(0.5 0.012 265), oklch(0.7 0.012 265));
+  --line: light-dark(oklch(0.905 0.005 265), oklch(0.3 0.01 265));
+  --focus: light-dark(oklch(0.6 0.17 255), oklch(0.72 0.14 255));
 
   --ok: oklch(0.66 0.15 155);
   --broken: oklch(0.77 0.15 80);
   --missing: oklch(0.7 0.16 50);
   --conflict: oklch(0.6 0.21 25);
-  --danger-ink: oklch(0.5 0.19 25);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: oklch(0.165 0.006 265);
-    --surface: oklch(0.2 0.008 265);
-    --raised: oklch(0.24 0.009 265);
-    --ink: oklch(0.95 0.004 265);
-    --muted: oklch(0.7 0.012 265);
-    --line: oklch(0.3 0.01 265);
-    --focus: oklch(0.72 0.14 255);
-    --danger-ink: oklch(0.78 0.13 25);
-  }
+  --danger-ink: light-dark(oklch(0.5 0.19 25), oklch(0.78 0.13 25));
 }
 
 @theme inline {
