@@ -1,11 +1,13 @@
 import { simpleGit } from "simple-git";
 import { loadConfig } from "../core/config.js";
-import { OperationalError } from "../core/errors.js";
+import { OperationalError, UserError } from "../core/errors.js";
 import { readEntries, writeEntries } from "../core/links.js";
+import { formatFinding, scanRepo, SECRETS_IGNORE_FILE } from "../core/secrets.js";
 
 interface PushOptions {
   config?: string;
   message?: string;
+  scan?: boolean;
 }
 
 export async function runPush(options: PushOptions): Promise<void> {
@@ -20,6 +22,19 @@ export async function runPush(options: PushOptions): Promise<void> {
   if (status.isClean()) {
     console.log("Nothing to commit, repo is clean.");
     return;
+  }
+
+  // Commander sets `scan` to false for --no-scan.
+  if (options.scan !== false) {
+    const findings = await scanRepo(config.repoPath);
+    if (findings.length > 0) {
+      for (const finding of findings) {
+        console.error(formatFinding(finding));
+      }
+      throw new UserError(
+        `Push aborted: ${findings.length} possible secret(s) found. Remove them, list a false positive in ${SECRETS_IGNORE_FILE}, or push with --no-scan.`,
+      );
+    }
   }
 
   const message = options.message ?? `Update dotfiles ${new Date().toISOString()}`;

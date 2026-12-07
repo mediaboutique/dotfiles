@@ -14,6 +14,7 @@ import { runUi } from "./commands/ui.js";
 import { runDoctor } from "./commands/doctor.js";
 import { runReset } from "./commands/reset.js";
 import { runPush } from "./commands/push.js";
+import { runScan } from "./commands/scan.js";
 import { OperationalError, UserError } from "./core/errors.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -119,7 +120,14 @@ async function main(): Promise<void> {
     .description("commit and push pending changes in the dotfiles repository")
     .option("--config <path>", "custom config path")
     .option("--message <msg>", "commit message")
+    .option("--no-scan", "skip the secret scan before committing")
     .action(withHandler(runPush));
+
+  program
+    .command("scan")
+    .description("check the files a push would publish for secrets")
+    .option("--config <path>", "custom config path")
+    .action(withHandler(runScan));
 
   await program.parseAsync(process.argv);
 }

@@ -10,7 +10,8 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 - `apply`: create the symlinks for all tracked paths, for example on a new machine.
 - `migrate`: move items stored by older versions to the current `home/` or `root/` layout.
 - `status`: show current state (including Git status).
-- `push`: commit and push pending changes to the remote repository.
+- `push`: scan for secrets, then commit and push pending changes to the remote repository.
+- `scan`: check the files a push would publish for secrets.
 - `doctor`: verify setup health (config, paths, Git remote).
 - `reset`: restore all tracked files and remove dotfiles storage and config entirely.
 - `ui` or `status --web`: start a local control panel to inspect and unlink tracked paths.
@@ -151,6 +152,35 @@ dotfiles push --message "add work config"
 
 Rewrites legacy absolute paths in `.dotlinks.json` to `~/...`, then stages all changes in the repository, commits, and pushes to the configured remote. If the repository is already clean, it exits without doing anything.
 
+Before committing, `push` runs the same check as `dotfiles scan` and aborts with exit code `1` if it finds a possible secret. `--no-scan` skips that check.
+
+### Check for secrets
+
+```bash
+dotfiles scan
+```
+
+Checks every file a push would publish: files tracked in the repository plus untracked files that `.gitignore` does not exclude. Per finding it prints the file, the line, the rule and a redacted excerpt. It exits with code `1` if it finds anything.
+
+It looks for:
+
+- Private keys and provider tokens: AWS, GitHub, GitLab, Slack, Stripe, Google, Anthropic, OpenAI and npm.
+- Credentials in URLs, such as `https://user:password@host`.
+- Literal values assigned to names containing `password`, `secret`, `token`, `api_key` or `access_key`. Values read from a variable or command (`$VAR`, `${VAR}`, `$(...)`, `process.env`) are not reported.
+- Files that hold credentials by name: `id_rsa` and other SSH private keys, `*.pem`, `*.key`, `.env`, `.netrc`, `credentials.json`.
+
+Files larger than 1 MiB and binary files are only checked by name.
+
+To fix a finding, move the secret out of the tracked file, for example into an untracked file your shell sources, or exclude the path in the repository's `.gitignore`. For a false positive, add the path to `.secretsignore` in the repository root: one repository-relative path per line, a trailing `/` covers a whole directory, `#` starts a comment.
+
+```
+# example tokens in documentation
+home/.config/tool/README.md
+home/notes/
+```
+
+The scan only covers the current files. A secret that was pushed before stays in the remote's Git history: revoke and replace it.
+
 ### Check setup health
 
 ```bash
@@ -208,7 +238,8 @@ The toggle in the header switches the color scheme between System, Light and Dar
 - `dotfiles apply [--config <path>]`
 - `dotfiles migrate [--config <path>]`
 - `dotfiles status [--json] [--web] [--config <path>]`
-- `dotfiles push [--message <msg>] [--config <path>]`
+- `dotfiles push [--message <msg>] [--no-scan] [--config <path>]`
+- `dotfiles scan [--config <path>]`
 - `dotfiles doctor [--config <path>]`
 - `dotfiles reset [--yes] [--config <path>]`
 - `dotfiles ui [--config <path>]`
@@ -242,7 +273,7 @@ npm run build
 Important directories:
 
 - `src/commands`: CLI commands
-- `src/core`: core logic (config, link/unlink, status, git)
+- `src/core`: core logic (config, link/unlink, status, git, secret scan)
 - `src/web`: local control panel server (status and unlink API, serves the built UI)
 - `ui`: control panel front end
 - `test`: unit tests
