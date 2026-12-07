@@ -27,7 +27,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && npm run build:ui",
+    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js && npm run build:ui",
     "build:ui": "vite build --config ui/vite.config.ts",
     "dev": "tsx src/cli.ts",
     "dev:ui": "vite --config ui/vite.config.ts",
