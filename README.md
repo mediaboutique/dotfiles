@@ -23,16 +23,29 @@ CLI tool to manage files and directories via symlinks, backed by your own Git re
 
 ## Installation
 
+The package is published to GitHub Packages as `@arnehendriksen/dotfiles`,
+not to the public npm registry (where `dotfiles` is an unrelated package).
+Point the scope at GitHub Packages once, and log in with a GitHub token that
+has the `read:packages` scope; GitHub Packages requires it even for public
+packages:
+
+```bash
+npm config set @arnehendriksen:registry https://npm.pkg.github.com
+npm login --scope=@arnehendriksen --auth-type=legacy --registry=https://npm.pkg.github.com
+```
+
 ### Global install via npm
 
 ```bash
-npm install -g dotfiles
+npm install -g @arnehendriksen/dotfiles
 ```
+
+This installs the `dotfiles` command.
 
 ### One-off run via npx
 
 ```bash
-npx dotfiles --help
+npx @arnehendriksen/dotfiles --help
 ```
 
 For local development in this repository:
