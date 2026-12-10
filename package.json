@@ -5,13 +5,13 @@
   "keywords": [
     "dotfiles"
   ],
-  "homepage": "https://github.com/mediaboutique/dotfiles#readme",
+  "homepage": "https://github.com/arnehendriksen/dotfiles#readme",
   "bugs": {
-    "url": "https://github.com/mediaboutique/dotfiles/issues"
+    "url": "https://github.com/arnehendriksen/dotfiles/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mediaboutique/dotfiles.git"
+    "url": "git+https://github.com/arnehendriksen/dotfiles.git"
   },
   "license": "MIT",
   "author": "Arne Hendriksen",
